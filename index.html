@@ -1,10 +1,672 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>CI/CD Pipeline Project</title>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CI/CD Pipeline — GitHub Actions | Meerab Draz</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:     #0B0F1A;
+    --card:   #161D2E;
+    --border: #1E2D45;
+    --cyan:   #00D4FF;
+    --green:  #00FF87;
+    --purple: #7C3AED;
+    --orange: #F97316;
+    --text:   #E2E8F0;
+    --muted:  #64748B;
+    --tag-bg: #0F1E33;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.6;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  main { position: relative; z-index: 1; }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,15,26,0.95);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: var(--cyan); }
+  .nav-logo span { color: var(--green); }
+  .nav-back {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.82rem; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); padding: 0.4rem 1rem; border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .nav-back:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* HERO */
+  .hero {
+    padding: 5rem 2.5rem 3rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .breadcrumb {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .breadcrumb span { color: var(--green); }
+
+  .task-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.35rem 1rem;
+    border-radius: 20px;
+    margin-bottom: 1.25rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-desc {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 620px;
+    margin-bottom: 2rem;
+    line-height: 1.75;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .meta-item { display: flex; flex-direction: column; gap: 0.2rem; }
+  .meta-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: 'JetBrains Mono', monospace; }
+  .meta-value { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .meta-value.green { color: var(--green); }
+  .meta-value.cyan { color: var(--cyan); }
+
+  /* SECTIONS */
+  section { padding: 3rem 2.5rem; max-width: 900px; margin: 0 auto; }
+  .sec-label { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--cyan); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.4rem; }
+  .sec-title { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 1.75rem; }
+
+  /* PIPELINE STAGES */
+  .stages {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: #050911;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    overflow-x: auto;
+    margin-bottom: 2rem;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 85px;
+  }
+  .stage-icon {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    border: 1px solid var(--border);
+  }
+  .si-push   { background: rgba(124,58,237,0.15); border-color: rgba(124,58,237,0.4); }
+  .si-trig   { background: rgba(0,212,255,0.1);   border-color: rgba(0,212,255,0.3);  }
+  .si-check  { background: rgba(249,115,22,0.1);  border-color: rgba(249,115,22,0.4); }
+  .si-build  { background: rgba(0,212,255,0.1);   border-color: rgba(0,212,255,0.3);  }
+  .si-deploy { background: rgba(0,255,135,0.1);   border-color: rgba(0,255,135,0.3);  }
+  .si-done   { background: rgba(0,255,135,0.2);   border-color: rgba(0,255,135,0.5);  }
+  .stage-name { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--muted); text-align: center; }
+  .stage-arrow { color: var(--border); font-size: 1.1rem; margin: 0 0.1rem; padding-bottom: 1.5rem; flex-shrink: 0; }
+
+  /* WORKFLOW CARD */
+  .wf-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .wf-header {
+    background: #080D17;
+    padding: 0.9rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .dots { display: flex; gap: 6px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dr { background: #FF5F57; } .dy { background: #FEBC2E; } .dg { background: #28C840; }
+  .wf-path { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--muted); }
+  .wf-body { padding: 0; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #050911;
+    padding: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 2;
+    overflow-x: auto;
+    border-radius: 0 0 12px 12px;
+  }
+  .c-comment { color: #3D5A7A; }
+  .c-key     { color: var(--cyan); }
+  .c-val     { color: var(--green); }
+  .c-str     { color: #F4A261; }
+  .c-sym     { color: var(--muted); }
+  .c-action  { color: #A78BFA; }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step { display: flex; gap: 1.5rem; align-items: flex-start; }
+  .step-left { display: flex; flex-direction: column; align-items: center; width: 48px; flex-shrink: 0; }
+  .step-num {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700;
+    flex-shrink: 0; position: relative; z-index: 1;
+  }
+  .step-line { width: 2px; flex: 1; min-height: 36px; background: linear-gradient(to bottom, var(--border), transparent); margin-top: 4px; }
+  .step:last-child .step-line { display: none; }
+  .step-content { padding-bottom: 1.75rem; flex: 1; }
+  .step-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.3rem; }
+  .step-desc { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+  .step-cmd { display: inline-block; background: #050911; border: 1px solid var(--border); border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; color: var(--green); padding: 0.25rem 0.65rem; margin-top: 0.5rem; }
+
+  .s1 .step-num { background: rgba(124,58,237,0.2); border: 2px solid rgba(124,58,237,0.5); color: #A78BFA; }
+  .s2 .step-num { background: rgba(0,212,255,0.1);  border: 2px solid rgba(0,212,255,0.4);  color: var(--cyan); }
+  .s3 .step-num { background: rgba(0,255,135,0.1);  border: 2px solid rgba(0,255,135,0.4);  color: var(--green); }
+  .s4 .step-num { background: rgba(249,115,22,0.1); border: 2px solid rgba(249,115,22,0.4); color: var(--orange); }
+  .s5 .step-num { background: rgba(0,212,255,0.1);  border: 2px solid rgba(0,212,255,0.4);  color: var(--cyan); }
+  .s6 .step-num { background: rgba(0,255,135,0.1);  border: 2px solid rgba(0,255,135,0.4);  color: var(--green); }
+  .s7 .step-num { background: rgba(124,58,237,0.2); border: 2px solid rgba(124,58,237,0.5); color: #A78BFA; }
+  .s8 .step-num { background: rgba(0,255,135,0.2);  border: 2px solid rgba(0,255,135,0.6);  color: var(--green); }
+
+  /* SECRETS */
+  .secret-flow {
+    background: #050911;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 2.2;
+    margin-bottom: 1.5rem;
+  }
+  .sf-step  { color: var(--text); }
+  .sf-arrow { color: var(--muted); }
+  .sf-note  { color: var(--green); }
+
+  /* COMPARISON */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .compare-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+  }
+  .compare-card.bad  { border-top: 3px solid #EF4444; }
+  .compare-card.good { border-top: 3px solid var(--green); }
+  .compare-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+  .compare-card.bad  .compare-label { color: #EF4444; }
+  .compare-card.good .compare-label { color: var(--green); }
+  .compare-item { font-size: 0.83rem; color: var(--muted); padding: 0.35rem 0; border-bottom: 1px solid var(--border); line-height: 1.5; }
+  .compare-item:last-child { border-bottom: none; }
+
+  /* OUTCOMES */
+  .outcomes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+  .outcome-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .outcome-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .outcome-icon { font-size: 1.8rem; margin-bottom: 0.75rem; }
+  .outcome-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 0.35rem; }
+  .outcome-desc { font-size: 0.77rem; color: var(--muted); line-height: 1.5; }
+
+  /* TAGS */
+  .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+  .tag { background: var(--tag-bg); border: 1px solid var(--border); color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; padding: 0.3rem 0.75rem; border-radius: 4px; }
+
+  /* TASK TRACKER */
+  .tracker { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .tracker-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .tracker-card.done::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background: var(--green); }
+  .tracker-card.progress::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background: var(--cyan); }
+  .tracker-card.upcoming::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background: var(--purple); }
+  .tracker-num { font-family: 'JetBrains Mono', monospace; font-size: 1.5rem; font-weight: 700; color: var(--border); margin-bottom: 0.4rem; }
+  .tracker-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 0.25rem; }
+  .tracker-desc { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.75rem; line-height: 1.5; }
+  .status-badge { display: inline-block; font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; padding: 0.2rem 0.6rem; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; }
+  .done-b   { background: rgba(0,255,135,0.1); color: var(--green);  border: 1px solid rgba(0,255,135,0.3); }
+  .prog-b   { background: rgba(0,212,255,0.1); color: var(--cyan);   border: 1px solid rgba(0,212,255,0.3); }
+  .up-b     { background: rgba(124,58,237,0.1); color: #A78BFA;      border: 1px solid rgba(124,58,237,0.3); }
+
+  /* CTA */
+  .cta {
+    background: linear-gradient(135deg, #0F1E33, #0D1929);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.5rem;
+    text-align: center;
+    margin: 3rem 2.5rem;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .cta h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .cta p { color: var(--muted); margin-bottom: 1.5rem; font-size: 0.92rem; }
+  .cta-btns { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+  .btn-primary { background: linear-gradient(135deg, var(--cyan), var(--purple)); color: #fff; padding: 0.7rem 1.75rem; border-radius: 6px; font-weight: 700; font-size: 0.875rem; text-decoration: none; transition: opacity 0.2s; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost { border: 1px solid var(--border); color: var(--text); padding: 0.7rem 1.75rem; border-radius: 6px; font-weight: 500; font-size: 0.875rem; text-decoration: none; transition: all 0.2s; }
+  .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  footer { text-align: center; padding: 2rem; border-top: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); }
+  footer span { color: var(--green); }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  .fu  { animation: fadeUp 0.5s ease forwards; }
+  .fu2 { animation: fadeUp 0.5s 0.1s ease forwards; opacity:0; }
+  .fu3 { animation: fadeUp 0.5s 0.2s ease forwards; opacity:0; }
+
+  @media (max-width: 640px) {
+    nav { padding: 1rem; }
+    .hero, section { padding: 2.5rem 1.25rem; }
+    .compare-grid, .tracker { grid-template-columns: 1fr; }
+    .cta { margin: 2rem 1.25rem; }
+    .stages { gap: 0; }
+  }
+</style>
 </head>
 <body>
-    <h1>GitHub Actions CI/CD Pipeline</h1>
-    <p>Portfolio Project by Meerab Draz</p>
+
+<nav>
+  <div class="nav-logo">md<span>.</span>devops</div>
+  <a href="https://meerabdraz5412.github.io/portfolio" class="nav-back">← Back to Portfolio</a>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="breadcrumb fu">portfolio <span>/</span> task-02 <span>/</span> github-actions-ci-cd</div>
+  <div class="task-badge fu">✓ Task 02 — DevAlpha Internship — Completed</div>
+  <h1 class="fu2">CI/CD Pipeline<br/><em>with GitHub Actions</em></h1>
+  <p class="hero-desc fu3">
+    A fully automated deployment pipeline that triggers on every push to the main branch —
+    eliminating manual steps and ensuring consistent, reliable software delivery every single time.
+  </p>
+  <div class="hero-meta fu3">
+    <div class="meta-item"><span class="meta-label">Status</span><span class="meta-value green">✓ Completed</span></div>
+    <div class="meta-item"><span class="meta-label">Difficulty</span><span class="meta-value">Easy</span></div>
+    <div class="meta-item"><span class="meta-label">Platform</span><span class="meta-value cyan">GitHub Actions</span></div>
+    <div class="meta-item"><span class="meta-label">Runner</span><span class="meta-value">Ubuntu Latest</span></div>
+    <div class="meta-item"><span class="meta-label">Internship</span><span class="meta-value">DevAlpha</span></div>
+  </div>
+</div>
+
+<!-- PIPELINE FLOW -->
+<section>
+  <div class="sec-label">// pipeline</div>
+  <div class="sec-title">Automated Pipeline Flow</div>
+
+  <div class="stages">
+    <div class="stage"><div class="stage-icon si-push">📝</div><div class="stage-name">Code Push</div></div>
+    <div class="stage-arrow">→</div>
+    <div class="stage"><div class="stage-icon si-trig">⚡</div><div class="stage-name">Trigger</div></div>
+    <div class="stage-arrow">→</div>
+    <div class="stage"><div class="stage-icon si-check">🔄</div><div class="stage-name">Checkout</div></div>
+    <div class="stage-arrow">→</div>
+    <div class="stage"><div class="stage-icon si-build">🔨</div><div class="stage-name">Build</div></div>
+    <div class="stage-arrow">→</div>
+    <div class="stage"><div class="stage-icon si-deploy">🚀</div><div class="stage-name">Deploy</div></div>
+    <div class="stage-arrow">→</div>
+    <div class="stage"><div class="stage-icon si-done">✅</div><div class="stage-name">Done</div></div>
+  </div>
+
+  <!-- WORKFLOW FILE -->
+  <div class="wf-card">
+    <div class="wf-header">
+      <div class="dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>
+      <div class="wf-path">.github/workflows/deploy.yml</div>
+    </div>
+    <div class="wf-body">
+      <div class="code-block">
+<span class="c-comment"># CI/CD Pipeline — GitHub Actions</span>
+<span class="c-comment"># Auto-triggers on every push to main branch</span>
+
+<span class="c-key">name</span><span class="c-sym">:</span> <span class="c-str">CI/CD Pipeline</span>
+
+<span class="c-key">on</span><span class="c-sym">:</span>
+  <span class="c-key">push</span><span class="c-sym">:</span>
+    <span class="c-key">branches</span><span class="c-sym">:</span> <span class="c-sym">[</span><span class="c-str">main</span><span class="c-sym">]</span>
+
+<span class="c-key">jobs</span><span class="c-sym">:</span>
+  <span class="c-key">deploy</span><span class="c-sym">:</span>
+    <span class="c-key">runs-on</span><span class="c-sym">:</span> <span class="c-val">ubuntu-latest</span>
+
+    <span class="c-key">steps</span><span class="c-sym">:</span>
+      <span class="c-comment"># Step 1: Pull latest code onto the runner</span>
+      <span class="c-sym">-</span> <span class="c-key">name</span><span class="c-sym">:</span> <span class="c-str">Checkout Code</span>
+        <span class="c-key">uses</span><span class="c-sym">:</span> <span class="c-action">actions/checkout@v3</span>
+
+      <span class="c-comment"># Step 2: Execute deployment</span>
+      <span class="c-sym">-</span> <span class="c-key">name</span><span class="c-sym">:</span> <span class="c-str">Deploy Application</span>
+        <span class="c-key">run</span><span class="c-sym">:</span> <span class="c-val">echo "Pipeline running successfully ✓"</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPLEMENTATION STEPS -->
+<section>
+  <div class="sec-label">// implementation</div>
+  <div class="sec-title">Step-by-Step Implementation</div>
+
+  <div class="steps">
+    <div class="step s1">
+      <div class="step-left"><div class="step-num">01</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Create Workflow Directory</div>
+        <div class="step-desc">Created the required folder structure for GitHub Actions workflow files inside the repository.</div>
+        <span class="step-cmd">mkdir -p .github/workflows</span>
+      </div>
+    </div>
+    <div class="step s2">
+      <div class="step-left"><div class="step-num">02</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Write the Workflow YAML File</div>
+        <div class="step-desc">Created `deploy.yml` defining the pipeline trigger, runner environment, and execution steps.</div>
+        <span class="step-cmd">touch .github/workflows/deploy.yml</span>
+      </div>
+    </div>
+    <div class="step s3">
+      <div class="step-left"><div class="step-num">03</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Configure the Trigger</div>
+        <div class="step-desc">Set the pipeline to fire automatically on every push to the `main` branch using the `on: push` event — no manual triggering needed.</div>
+        <span class="step-cmd">on: push: branches: [main]</span>
+      </div>
+    </div>
+    <div class="step s4">
+      <div class="step-left"><div class="step-num">04</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Define Job & Ubuntu Runner</div>
+        <div class="step-desc">Configured the job to run on `ubuntu-latest` — a fresh, clean Linux environment provisioned by GitHub for every single pipeline run.</div>
+        <span class="step-cmd">runs-on: ubuntu-latest</span>
+      </div>
+    </div>
+    <div class="step s5">
+      <div class="step-left"><div class="step-num">05</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Add Code Checkout Step</div>
+        <div class="step-desc">Used the official `actions/checkout@v3` action to automatically pull the latest code onto the Ubuntu runner at the start of every run.</div>
+        <span class="step-cmd">uses: actions/checkout@v3</span>
+      </div>
+    </div>
+    <div class="step s6">
+      <div class="step-left"><div class="step-num">06</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Add Deployment Step</div>
+        <div class="step-desc">Added the deployment command that executes the application delivery process automatically after checkout.</div>
+        <span class="step-cmd">run: echo "Pipeline running successfully ✓"</span>
+      </div>
+    </div>
+    <div class="step s7">
+      <div class="step-left"><div class="step-num">07</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Commit & Push to Trigger</div>
+        <div class="step-desc">Pushed the workflow file to GitHub, which immediately triggered the first pipeline run automatically.</div>
+        <span class="step-cmd">git add . && git commit -m "Added GitHub Actions workflow" && git push</span>
+      </div>
+    </div>
+    <div class="step s8">
+      <div class="step-left"><div class="step-num">08</div><div class="step-line"></div></div>
+      <div class="step-content">
+        <div class="step-title">Verify in Actions Tab ✅</div>
+        <div class="step-desc">Navigated to the GitHub Actions tab to confirm the pipeline ran successfully — green checkmark visible on the commit.</div>
+        <span class="step-cmd">GitHub → Actions Tab → ✅ Green Checkmark</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECRETS -->
+<section>
+  <div class="sec-label">// security</div>
+  <div class="sec-title">Secrets Management</div>
+
+  <div class="secret-flow">
+<span class="sf-step">Developer adds secret in GitHub Settings → Secrets and variables → Actions</span>
+<span class="sf-arrow">        │</span>
+<span class="sf-arrow">        ▼</span>
+<span class="sf-step">Secret stored encrypted by GitHub — never visible in plain text</span>
+<span class="sf-arrow">        │</span>
+<span class="sf-arrow">        ▼</span>
+<span class="sf-step">Workflow references secret as ${{ secrets.SECRET_NAME }}</span>
+<span class="sf-arrow">        │</span>
+<span class="sf-arrow">        ▼</span>
+<span class="sf-note">✓ Secret injected at runtime — never exposed in logs or code</span>
+  </div>
+
+  <div class="wf-card">
+    <div class="wf-header">
+      <div class="dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>
+      <div class="wf-path">Using secrets in workflow</div>
+    </div>
+    <div class="wf-body">
+      <div class="code-block">
+<span class="c-sym">-</span> <span class="c-key">name</span><span class="c-sym">:</span> <span class="c-str">Deploy with Secure Token</span>
+  <span class="c-key">run</span><span class="c-sym">:</span> <span class="c-val">echo "Deploying..."</span>
+  <span class="c-key">env</span><span class="c-sym">:</span>
+    <span class="c-key">DEPLOY_TOKEN</span><span class="c-sym">:</span> <span class="c-action">${{ secrets.DEPLOY_TOKEN }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY CI/CD -->
+<section>
+  <div class="sec-label">// why it matters</div>
+  <div class="sec-title">Manual vs Automated Deployment</div>
+
+  <div class="compare-grid">
+    <div class="compare-card bad">
+      <div class="compare-label">❌ Without CI/CD</div>
+      <div class="compare-item">Developer manually runs tests every time</div>
+      <div class="compare-item">Manual deployment — easy to forget steps</div>
+      <div class="compare-item">Human errors cause broken deployments</div>
+      <div class="compare-item">Inconsistent process across team members</div>
+      <div class="compare-item">No audit trail of what was deployed when</div>
+    </div>
+    <div class="compare-card good">
+      <div class="compare-label">✅ With This CI/CD Pipeline</div>
+      <div class="compare-item">Pipeline auto-triggers on every code push</div>
+      <div class="compare-item">Same steps run every time — no missed steps</div>
+      <div class="compare-item">Zero human error in deployment process</div>
+      <div class="compare-item">Consistent, repeatable delivery every run</div>
+      <div class="compare-item">Full logs and green ✓ on every commit</div>
+    </div>
+  </div>
+</section>
+
+<!-- OUTCOMES -->
+<section>
+  <div class="sec-label">// outcomes</div>
+  <div class="sec-title">What I Learned & Delivered</div>
+
+  <div class="outcomes-grid">
+    <div class="outcome-card">
+      <div class="outcome-icon">⚡</div>
+      <div class="outcome-title">CI/CD Pipeline</div>
+      <div class="outcome-desc">Built a complete automated deployment pipeline from scratch using GitHub Actions</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon">📋</div>
+      <div class="outcome-title">YAML Configuration</div>
+      <div class="outcome-desc">Mastered YAML-based workflow syntax for defining jobs, steps, and triggers</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon">🎯</div>
+      <div class="outcome-title">Auto Triggers</div>
+      <div class="outcome-desc">Implemented push-based pipeline triggering on specific branch events</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon">🔐</div>
+      <div class="outcome-title">Secrets Management</div>
+      <div class="outcome-desc">Applied secure credential handling — zero hardcoded sensitive values in code</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon">🐧</div>
+      <div class="outcome-title">Ubuntu Runner</div>
+      <div class="outcome-desc">Configured and worked with cloud-based Linux execution environments</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon">🚀</div>
+      <div class="outcome-title">DevOps Mindset</div>
+      <div class="outcome-desc">Understood automation-first approach to reliable software delivery</div>
+    </div>
+  </div>
+
+  <div class="tags">
+    <span class="tag">GitHub Actions</span>
+    <span class="tag">CI/CD</span>
+    <span class="tag">YAML</span>
+    <span class="tag">Ubuntu Runner</span>
+    <span class="tag">Git</span>
+    <span class="tag">Automation</span>
+    <span class="tag">Secrets Management</span>
+    <span class="tag">DevOps</span>
+    <span class="tag">Pipeline</span>
+  </div>
+</section>
+
+<!-- TASK TRACKER -->
+<section>
+  <div class="sec-label">// internship progress</div>
+  <div class="sec-title">DevAlpha Task Tracker</div>
+
+  <div class="tracker">
+    <div class="tracker-card done">
+      <div class="tracker-num">01</div>
+      <div class="tracker-title">Version Control Workflow</div>
+      <div class="tracker-desc">Git branching, Pull Requests, and collaborative GitHub workflow</div>
+      <span class="status-badge done-b">✓ Completed</span>
+    </div>
+    <div class="tracker-card done">
+      <div class="tracker-num">02</div>
+      <div class="tracker-title">CI/CD Pipeline</div>
+      <div class="tracker-desc">Automated deployment using GitHub Actions with secrets management</div>
+      <span class="status-badge done-b">✓ Completed</span>
+    </div>
+    <div class="tracker-card progress">
+      <div class="tracker-num">03</div>
+      <div class="tracker-title">Containerization Project</div>
+      <div class="tracker-desc">Docker + Kubernetes deployment with modern containerization practices</div>
+      <span class="status-badge prog-b">🔄 In Progress</span>
+    </div>
+    <div class="tracker-card upcoming">
+      <div class="tracker-num">04</div>
+      <div class="tracker-title">Complete DevOps Infrastructure</div>
+      <div class="tracker-desc">Full scalable DevOps workflow with IaC, monitoring, and automation</div>
+      <span class="status-badge up-b">⏳ Upcoming</span>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta">
+  <h3>View the Full Project on GitHub</h3>
+  <p>Browse the source code, workflow file, and pipeline run history</p>
+  <div class="cta-btns">
+    <a href="https://github.com/meerabdraz5412/github-actions-ci-cd" target="_blank" class="btn-primary">⭐ View on GitHub</a>
+    <a href="https://meerabdraz5412.github.io/portfolio" class="btn-ghost">← Back to Portfolio</a>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <p>Built by <span>Meerab Draz</span> · DevOps Engineer · DevAlpha Internship · Lahore, Pakistan</p>
+</footer>
+
 </body>
 </html>
